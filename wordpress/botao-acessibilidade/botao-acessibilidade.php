@@ -3,7 +3,7 @@
  * Plugin Name:       Botão de Acessibilidade
  * Plugin URI:        https://github.com/alfamaweb/botao-acessibilidade-wordpress-aw
  * Description:       Painel de acessibilidade para visitantes: tamanho do texto, contraste claro e escuro, tons de cinza, links destacados, fonte legível, espaçamento, pausar animações, cursor grande, guia e máscara de leitura, foco reforçado, estrutura da página, perfis prontos, leitura em voz alta e Libras (VLibras).
- * Version:           2.0.2
+ * Version:           2.1.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Alfama Web
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // acesso direto ao arquivo: não faz nada
 }
 
-const BA11Y_VERSAO = '2.0.2';
+const BA11Y_VERSAO = '2.1.0';
 const BA11Y_OPCAO  = 'botao_acessibilidade';
 const BA11Y_HANDLE = 'botao-acessibilidade';
 const BA11Y_META   = '_ba11y_esconder';
@@ -115,6 +115,9 @@ function ba11y_rotulos_principais() {
 	);
 }
 
+/** Distância do canto na horizontal: fixa no padrão do kit; o ajuste da tela é só a altura. */
+const BA11Y_DESLOCAMENTO = 16;
+
 /** Posições do painel (os quatro cantos do kit). */
 function ba11y_posicoes() {
 	return array(
@@ -164,7 +167,7 @@ function ba11y_converter_v1( $v1 ) {
 			'versao'          => 2,
 			'cor'             => $cor ? $cor : '#1449c7',
 			'posicao'         => $vertical . '-' . $lado,
-			'deslocamento'    => 16,
+			'altura_px'       => BA11Y_DESLOCAMENTO,
 			'tamanho_px'      => $tamanho,
 			'recursos'        => $recursos,
 			'botao_flutuante' => 'sim',
@@ -246,6 +249,12 @@ function ba11y_normalizar( $entrada, $avisar = false ) {
 	$padrao   = ba11y_converter_v1( array() );
 	$posicoes = ba11y_posicoes();
 
+	// Até a 2.0.2 a tela gravava "deslocamento" (horizontal e vertical juntos): vira a altura, com o mesmo valor.
+	$altura = isset( $entrada['altura_px'] ) ? $entrada['altura_px'] : null;
+	if ( null === $altura && isset( $entrada['deslocamento'] ) ) {
+		$altura = max( BA11Y_DESLOCAMENTO, ba11y_inteiro( $entrada['deslocamento'], 0, 200, BA11Y_DESLOCAMENTO ) );
+	}
+
 	$cor = sanitize_hex_color( isset( $entrada['cor'] ) && is_string( $entrada['cor'] ) ? $entrada['cor'] : '' );
 
 	$posicao = ( isset( $entrada['posicao'] ) && is_string( $entrada['posicao'] ) && isset( $posicoes[ $entrada['posicao'] ] ) )
@@ -297,7 +306,7 @@ function ba11y_normalizar( $entrada, $avisar = false ) {
 			'versao'          => 2,
 			'cor'             => $cor ? $cor : $padrao['cor'],
 			'posicao'         => $posicao,
-			'deslocamento'    => ba11y_inteiro( isset( $entrada['deslocamento'] ) ? $entrada['deslocamento'] : null, 0, 200, $padrao['deslocamento'] ),
+			'altura_px'       => ba11y_inteiro( $altura, BA11Y_DESLOCAMENTO, 400, $padrao['altura_px'] ),
 			'tamanho_px'      => ba11y_inteiro( isset( $entrada['tamanho_px'] ) ? $entrada['tamanho_px'] : null, 44, 96, $padrao['tamanho_px'] ),
 			'recursos'        => $recursos,
 			// A tela manda sempre "nao" (campo oculto) ou "sim"; ausente (gravação por código) = o padrão, ligado.
@@ -330,7 +339,8 @@ function ba11y_atributos( $cfg ) {
 	$attrs = array(
 		'data-posicao'      => $cfg['posicao'],
 		'data-cor'          => $cfg['cor'],
-		'data-deslocamento' => (string) $cfg['deslocamento'],
+		'data-deslocamento' => (string) BA11Y_DESLOCAMENTO,
+		'data-elevar'       => (string) ( $cfg['altura_px'] - BA11Y_DESLOCAMENTO ),
 		'data-tamanho'      => (string) $cfg['tamanho_px'],
 		'data-recursos'     => implode( ',', $cfg['recursos'] ),
 		'data-idioma'       => $cfg['idioma'],
@@ -567,10 +577,10 @@ function ba11y_tela() {
 					</td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="ba11y-deslocamento">Distância do canto</label></th>
+					<th scope="row"><label for="ba11y-altura">Altura</label></th>
 					<td>
-						<input type="number" id="ba11y-deslocamento" name="<?php echo esc_attr( $nome ); ?>[deslocamento]" value="<?php echo esc_attr( (string) $cfg['deslocamento'] ); ?>" min="0" max="200" step="1" class="small-text" /> px
-						<p class="description">De 0 a 200 px, na horizontal e na vertical (padrão 16).</p>
+						<input type="number" id="ba11y-altura" name="<?php echo esc_attr( $nome ); ?>[altura_px]" value="<?php echo esc_attr( (string) $cfg['altura_px'] ); ?>" min="16" max="400" step="1" class="small-text" /> px
+						<p class="description">Distância do botão até a borda de baixo (ou de cima, nos cantos superiores), de 16 a 400 px (padrão 16). Use para tirar o botão de cima de outro botão flutuante, como o do WhatsApp. Na horizontal o botão fica sempre a 16 px da lateral.</p>
 					</td>
 				</tr>
 				<tr>
@@ -670,12 +680,18 @@ function ba11y_tela() {
 				i.addEventListener( 'input', conferir );
 				conferir();
 			} );
+			// Mesma regra de ba11y_inteiro( altura, 16, 400 ): fora da faixa vale o padrão, 16.
+			function alturaValida( v ) {
+				var n = /^[0-9]{1,4}$/.test( String( v ).trim() ) ? parseInt( v, 10 ) : 16;
+				return n >= 16 && n <= 400 ? n : 16;
+			}
 			// Os mesmos data-* que o PHP escreve no site (ba11y_atributos).
 			function atributos() {
 				var a = {
 					posicao: campo( 'posicao' ).value,
 					cor: campo( 'cor' ).value,
-					deslocamento: campo( 'deslocamento' ).value,
+					deslocamento: '16',
+					elevar: String( alturaValida( campo( 'altura_px' ).value ) - 16 ),
 					tamanho: campo( 'tamanho_px' ).value,
 					recursos: Array.prototype.filter.call( form.querySelectorAll( 'input[name="' + opcao + '[recursos][]"]' ), function ( c ) { return c.checked; } ).map( function ( c ) { return c.value; } ).join( ',' ),
 					idioma: campo( 'idioma' ).value

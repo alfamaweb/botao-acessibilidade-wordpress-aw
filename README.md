@@ -1,6 +1,6 @@
 # Botão de Acessibilidade — WordPress AW
 
-Plugin com painel de acessibilidade para visitantes do site. **Versão 2.0.2**, da Alfama Web.
+Plugin com painel de acessibilidade para visitantes do site. **Versão 2.1.0**, da Alfama Web.
 
 ## Baixar e instalar
 
@@ -14,6 +14,12 @@ Plugin com painel de acessibilidade para visitantes do site. **Versão 2.0.2**, 
 O botão **Code → Download ZIP** do GitHub baixa o projeto completo. Para instalar no WordPress, use o arquivo `botao-acessibilidade.zip` indicado acima.
 
 Requisitos: WordPress 5.8 ou mais novo e PHP 7.4 ou mais novo (os mesmos da 1.x). No WordPress 6.3+ o script sai com `defer`; antes disso, no rodapé sem `defer` (funciona igual).
+
+## O que mudou na 2.1.0
+
+- **"Distância do canto" virou "Altura".** O campo da tela de ajustes agora mexe só na vertical: é a distância do botão até a borda de baixo (ou de cima, nos cantos superiores), de 16 a 400 px. Na horizontal o botão fica sempre a 16 px da lateral. Serve para tirar o botão de cima de outro botão flutuante (WhatsApp, voltar ao topo) sem trocar de canto.
+- O plugin manda a altura para o `acessibilidade.js` pelo `data-elevar`, que o kit já aceitava (`data-elevar` = altura − 16). O JavaScript não mudou.
+- **Sites que já tinham uma distância salva:** o valor passa a ser a altura (24 px de distância → 24 px de altura, e 16 px na lateral). Valores abaixo de 16 viram 16. Nada precisa ser salvo de novo para isso valer.
 
 ## O que mudou na 2.0.2
 
@@ -33,7 +39,7 @@ O painel agora é **o mesmo do kit PHP do SGW**: o `acessibilidade.js` é gerado
 - Contraste claro e contraste escuro (o escuro preserva imagens e vídeos), tons de cinza, destacar links, fonte legível, espaçamento do texto, pausar animações (inclui vídeos e respeita o "reduzir movimento" do sistema), cursor grande e guia de leitura.
 - Novos: **máscara de leitura**, **foco reforçado**, **estrutura da página** (lista de regiões e títulos para pular direto), **perfis prontos** (baixa visão, dislexia, concentração, sensível a movimento) e o atalho **Alt+Shift+A**.
 - Ouvir (leitura em voz alta, com velocidade) e Libras (VLibras) continuam, com o comportamento do kit.
-- Botão redondo em um dos **quatro cantos**, com distância e tamanho configuráveis; a cor do ícone é escolhida pelo contraste.
+- Botão redondo em um dos **quatro cantos**, com altura e tamanho configuráveis; a cor do ícone é escolhida pelo contraste.
 - **Botão flutuante opcional**: sem ele, o painel abre por qualquer elemento do tema com `data-sgw-a11y-abrir` (por exemplo `<a href="#" data-sgw-a11y-abrir>Acessibilidade</a>` no menu) ou pelo atalho. Também existe `window.sgwAcessibilidade.abrir()`, `.fechar()` e `.alternar()`.
 - **Textos do painel editáveis** na tela de ajustes, e idioma do painel e da voz.
 - **Esconder o botão por página**: caixa "Esconder o botão de acessibilidade nesta página" na lateral do editor de posts, páginas e tipos de conteúdo públicos. Marcada, o script nem é carregado nessa página.
@@ -54,7 +60,7 @@ Envie o novo ZIP em **Plugins → Adicionar novo → Enviar plugin** e escolha *
 | Cor | a mesma cor (padrão da 1.x: `#1449c7`) |
 | Libras sim/não | Libras ligado/desligado como estava |
 | (Ouvir sempre aparecia) | Ouvir ligado |
-| — | recursos novos ligados; distância do canto 16 px; botão flutuante e atalho ligados; idioma pt-BR; textos padrão |
+| — | recursos novos ligados; altura 16 px; botão flutuante e atalho ligados; idioma pt-BR; textos padrão |
 
 A tela de ajustes mostra um aviso enquanto a opção ainda está no formato da 1.x; ao clicar em **Salvar**, ela é gravada no formato novo. Os campos da 1.x (`lado`, `altura`, `tamanho`, `libras`) continuam sendo gravados, derivados dos novos, para que voltar à 1.1.0 não perca o essencial.
 
@@ -66,7 +72,7 @@ Se o site ainda apresentar a versão anterior, limpe o cache do site/CDN e recar
 
 Em **Botão Acessibilidade** (menu do painel; só administradores com `manage_options`):
 
-- Cor do botão, posição (quatro cantos), distância do canto (0–200 px), tamanho do botão (44–96 px).
+- Cor do botão, posição (quatro cantos), altura (16–400 px, distância até a borda de baixo ou de cima; na lateral fica sempre 16 px), tamanho do botão (44–96 px).
 - Botão flutuante sim/não (explicação do gatilho `data-sgw-a11y-abrir` na própria tela) e atalho do teclado sim/não.
 - Recursos do painel: uma caixa por recurso (`fonte`, `contraste`, `cinza`, `links`, `legivel`, `espaco`, `animacoes`, `cursor`, `guia`, `ouvir`, `libras`, `mascara`, `foco`, `estrutura`, `perfis`). Desmarcar todos volta ao padrão do kit (todos menos Ouvir e Libras), com aviso.
 - Idioma (etiqueta como `pt-BR`, `en`, `es`).
